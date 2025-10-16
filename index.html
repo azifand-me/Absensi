@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Otomatis</title>
+<style>
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f0f3f7;
+    margin: 0;
+    padding: 20px;
+  }
+  h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+  }
+  .container {
+    max-width: 500px;
+    background: #fff;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+  label {
+    font-weight: 600;
+    display: block;
+    margin-top: 10px;
+  }
+  select, input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+  }
+  button {
+    width: 100%;
+    background: #007bff;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 16px;
+    margin-top: 15px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover { background: #0056b3; }
+  .msg {
+    margin-top: 15px;
+    text-align: center;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<h2>📋 SISTEM ABSENSI OTOMATIS</h2>
+
+<div class="container">
+  <label for="kelas">Kelas</label>
+  <select id="kelas" onchange="loadData()">
+    <option value="KLS A">KLS A</option>
+    <option value="KLS B">KLS B</option>
+    <option value="KLS C">KLS C</option>
+  </select>
+
+  <label for="nama">Nama</label>
+  <select id="nama">
+    <option>Memuat data...</option>
+  </select>
+
+  <label for="tanggal">Tanggal</label>
+  <input type="date" id="tanggal">
+
+  <label for="status">Status</label>
+  <select id="status">
+    <option value="Hadir">Hadir</option>
+    <option value="Izin">Izin</option>
+    <option value="Sakit">Sakit</option>
+    <option value="Alpa">Alpa</option>
+  </select>
+
+  <button onclick="kirimAbsensi()">Kirim Absensi</button>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+// --- Ganti URL sesuai Web App kamu ---
+const scriptURL = "https://script.google.com/macros/s/AKfycbzihkYtW54QVL7mB2O-oXwT4lPUfSpfpPfG3z0AobhogNTSOkoA1e465SNQ1buiShCU/exec";
+
+// --- Muat data nama & NIM dari Sheet berdasarkan kelas ---
+async function loadData() {
+  const kelas = document.getElementById("kelas").value;
+  const namaSelect = document.getElementById("nama");
+  namaSelect.innerHTML = "<option>Memuat...</option>";
+
+  try {
+    const res = await fetch(`${scriptURL}?kelas=${encodeURIComponent(kelas)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    // isi dropdown nama
+    namaSelect.innerHTML = data.map(d => 
+      `<option value="${d.NIM}">${d.NAMA}</option>`
+    ).join("");
+  } catch (err) {
+    console.error("Gagal memuat data:", err);
+    namaSelect.innerHTML = "<option>⚠️ Gagal memuat data</option>";
+  }
+}
+
+// --- Kirim data absensi ke Apps Script ---
+async function kirimAbsensi() {
+  const kelas = document.getElementById("kelas").value;
+  const nim = document.getElementById("nama").value;
+  const status = document.getElementById("status").value;
+  const tanggal = document.getElementById("tanggal").value;
+  const msg = document.getElementById("msg");
+
+  if (!nim || !tanggal) {
+    msg.textContent = "⚠️ Harap pilih nama dan tanggal terlebih dahulu!";
+    msg.style.color = "red";
+    return;
+  }
+
+  msg.textContent = "⏳ Mengirim data absensi...";
+  msg.style.color = "#555";
+
+  try {
+    const res = await fetch(scriptURL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nim, status, tanggal, kelas })
+    });
+    const text = await res.text();
+    msg.textContent = text;
+    msg.style.color = text.includes("✅") ? "green" : "red";
+  } catch (err) {
+    msg.textContent = "❌ Gagal mengirim data ke server!";
+    msg.style.color = "red";
+    console.error(err);
+  }
+}
+
+// otomatis muat data kelas pertama
+loadData();
+</script>
+</body>
+</html>
